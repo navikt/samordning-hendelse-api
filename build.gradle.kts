@@ -18,7 +18,7 @@ plugins {
     kotlin("jvm") version "2.4.21"
     kotlin("plugin.spring") version "2.4.21"
     kotlin("plugin.jpa") version "2.4.21"
-    id("org.springframework.boot") version "4.1.2"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -37,12 +37,12 @@ dependencies {
     implementation(kotlin("reflect"))
     implementation("tools.jackson.module:jackson-module-kotlin:3.3.0")
     implementation("tools.jackson.datatype:jackson-datatype-jsr310:3.0.0-rc2")
-    implementation("io.micrometer:micrometer-registry-prometheus:1.17.2")
+    implementation("io.micrometer:micrometer-registry-prometheus:1.18.0")
     implementation("no.nav:vault-jdbc:1.4.1")
     implementation("no.nav.pensjonsamhandling:maskinporten-validation-spring:3.1.5")
     implementation("net.logstash.logback:logstash-logback-encoder:$logstashEncoderVersion")
-    implementation("org.postgresql:postgresql:42.7.14")
-    implementation("org.hibernate.validator:hibernate-validator:9.1.6.Final")
+    implementation("org.postgresql:postgresql:42.7.15")
+    implementation("org.hibernate.validator:hibernate-validator:9.2.0.Final")
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -54,18 +54,18 @@ dependencies {
     implementation("org.springframework:spring-core")
     implementation("jakarta.annotation:jakarta.annotation-api:$jakartaAnnotationApiVersion")
     implementation("jakarta.inject:jakarta.inject-api:$jakartaInjectApiVersion")
-    implementation("org.flywaydb:flyway-core:13.12.2")
-    implementation("org.flywaydb:flyway-database-postgresql:13.12.2")
+    implementation("org.flywaydb:flyway-core:13.13.0")
+    implementation("org.flywaydb:flyway-database-postgresql:13.13.0")
 
     testImplementation(kotlin("test-junit5"))
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-kafka-test")
     testImplementation("io.zonky.test:embedded-database-spring-test:2.8.0")
-    testImplementation("io.zonky.test:embedded-postgres:2.2.2")
+    testImplementation("io.zonky.test:embedded-postgres:2.2.3")
     testImplementation("jakarta.el:jakarta.el-api:6.0.1")
     testImplementation("com.ninja-squad:springmockk:5.0.1")
-    testImplementation("org.mock-server:mockserver-spring-test-listener-no-dependencies:9.2.0")
+    testImplementation("org.mock-server:mockserver-spring-test-listener-no-dependencies:9.4.0")
     testImplementation("no.nav.pensjonsamhandling:maskinporten-validation-spring-test:3.1.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.11.0")
