@@ -34,8 +34,8 @@ import java.time.Instant
 import java.util.Date
 
 @IntegrationTest
-@Import(PersonFeedControllerIT.ExpiredTokenConfiguration::class)
-class PersonFeedControllerIT {
+@Import(PersonFeedControllerAuthTest.ExpiredTokenConfiguration::class)
+class PersonFeedControllerAuthTest {
 
     @Autowired
     private lateinit var tokenGenerator: MaskinportenValidatorTokenGenerator

@@ -83,7 +83,7 @@ val productionSecurityTest by tasks.registering(Test::class) {
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().output + sourceSets.main.get().output + productionSecurityTestRuntime
-    include("**/FeedAuthenticationWiringIT.class")
+    include("**/FeedAuthenticationWiringTest.class")
     jvmArgs("-Dspring.aot.enabled=false")
     useJUnitPlatform()
     testLogging {
@@ -103,7 +103,7 @@ tasks{
 
     test {
         dependsOn(productionSecurityTest)
-        exclude("**/FeedAuthenticationWiringIT.class")
+        exclude("**/FeedAuthenticationWiringTest.class")
         jvmArgs("-Dspring.aot.enabled=false")
         useJUnitPlatform()
         failFast = true

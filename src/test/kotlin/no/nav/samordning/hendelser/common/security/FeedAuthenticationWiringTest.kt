@@ -32,7 +32,7 @@ import java.util.UUID
 @SpringBootTest(properties = ["spring.kafka.listener.auto-startup=false"])
 @AutoConfigureEmbeddedDatabase(provider = AutoConfigureEmbeddedDatabase.DatabaseProvider.ZONKY)
 @AutoConfigureMockMvc
-class FeedAuthenticationWiringIT {
+class FeedAuthenticationWiringTest {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
