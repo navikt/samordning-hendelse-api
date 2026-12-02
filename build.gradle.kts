@@ -72,7 +72,8 @@ dependencies {
 
 }
 
-// The spring-test library suppresses production security configuration by classpath presence.
+// maskinporten-validation-spring-test disables production security configuration by classpath presence.
+// Run the wiring test without it to verify production validator and interceptor registration.
 val productionSecurityTestRuntime by configurations.creating {
     extendsFrom(configurations.testImplementation.get(), configurations.testRuntimeOnly.get())
     exclude(group = "no.nav.pensjonsamhandling", module = "maskinporten-validation-spring-test")
