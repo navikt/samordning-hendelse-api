@@ -10,6 +10,7 @@ java.sourceCompatibility = JavaVersion.VERSION_21
 extra["tomcat.version"] = "11.0.25"
 
 val logstashEncoderVersion = "9.0"
+val logbackAccessVersion = "2.0.16"
 val jakartaAnnotationApiVersion = "3.0.0"
 val jakartaInjectApiVersion = "2.0.1"
 val mockkVersion = "1.14.7"
@@ -41,6 +42,7 @@ dependencies {
     implementation("no.nav:vault-jdbc:1.4.1")
     implementation("no.nav.pensjonsamhandling:maskinporten-validation-spring:3.1.5")
     implementation("net.logstash.logback:logstash-logback-encoder:$logstashEncoderVersion")
+    implementation("ch.qos.logback.access:logback-access-tomcat:$logbackAccessVersion")
     implementation("org.postgresql:postgresql:42.7.15")
     implementation("org.hibernate.validator:hibernate-validator:9.2.0.Final")
     implementation("org.springframework.boot:spring-boot-starter-web")
