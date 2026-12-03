@@ -42,9 +42,7 @@ dependencies {
     implementation("no.nav:vault-jdbc:1.4.1")
     implementation("no.nav.pensjonsamhandling:maskinporten-validation-spring:3.1.5")
     implementation("net.logstash.logback:logstash-logback-encoder:$logstashEncoderVersion")
-    implementation("ch.qos.logback.access:logback-access-tomcat:$logbackAccessVersion") {
-        exclude(group = "org.apache.tomcat")
-    }
+    implementation("ch.qos.logback.access:logback-access-tomcat:$logbackAccessVersion")
     implementation("org.postgresql:postgresql:42.7.15")
     implementation("org.hibernate.validator:hibernate-validator:9.2.0.Final")
     implementation("org.springframework.boot:spring-boot-starter-web")
