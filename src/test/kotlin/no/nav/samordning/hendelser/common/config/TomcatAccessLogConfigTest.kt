@@ -10,6 +10,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory
 import tools.jackson.module.kotlin.jacksonObjectMapper
+import java.net.InetAddress
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -25,6 +26,14 @@ class TomcatAccessLogConfigTest {
 
     @Test
     fun `logs completed HTTP requests as JSON without sensitive request data`(output: CapturedOutput) {
+        val ipHeaders = mapOf(
+            "Forwarded" to "for=\"[2001:db8::1]:4711\";proto=https;by=192.0.2.10",
+            "X-Forwarded-For" to "2001:db8::1, 192.0.2.10",
+            "X-Real-IP" to "2001:db8::1",
+            "X-Forwarded-Host" to "api.example.test",
+            "X-Forwarded-Proto" to "https",
+            "X-Forwarded-Port" to "443"
+        )
         val factory = TomcatServletWebServerFactory(0)
         TomcatAccessLogConfig().customize(factory)
         val server = factory.getWebServer({ context ->
@@ -61,6 +70,11 @@ class TomcatAccessLogConfigTest {
                             .timeout(Duration.ofSeconds(10))
                             .header("Authorization", "Bearer token-secret")
                             .header("Cookie", "session=cookie-secret")
+                            .apply {
+                                if (path != "/missing") {
+                                    ipHeaders.forEach { (name, value) -> header(name, value) }
+                                }
+                            }
                             .GET()
                             .build()
                         assertEquals(status, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
@@ -80,6 +94,16 @@ class TomcatAccessLogConfigTest {
                         assertTrue(event.path("elapsed_time").isNumber)
                         assertTrue(event.path("elapsed_time").asLong() >= 0)
                         assertFalse(event.path("@timestamp").asString().isBlank())
+                        val remoteIp = event.path("remote_ip").asString()
+                        assertFalse(remoteIp.isBlank())
+                        assertTrue(InetAddress.getByName(remoteIp).isLoopbackAddress)
+                        assertFalse(event.path("remote_host").asString().isBlank())
+                        assertEquals(InetAddress.getLocalHost().hostAddress, event.path("local_ip").asString())
+                        assertEquals(server.port.toString(), event.path("local_port").asString())
+                        ipHeaders.forEach { (name, value) ->
+                            val field = name.lowercase().replace('-', '_')
+                            assertEquals(if (path == "/missing") "-" else value, event.path(field).asString())
+                        }
                     }
                 assertEquals(11, events.getValue("/async").path("content_length").asInt())
                 val accessLog = lines.joinToString("\n")

@@ -6,6 +6,7 @@
                 <timestamp/>
                 <method/>
                 <protocol/>
+                <remoteHost/>
                 <requestedUri>
                     <fieldName>path</fieldName>
                 </requestedUri>
@@ -13,7 +14,20 @@
                 <contentLength/>
                 <elapsedTime/>
                 <pattern>
-                    <pattern>{"log_type": "access"}</pattern>
+                    <pattern>
+                        {
+                            "log_type": "access",
+                            "remote_ip": "%a",
+                            "local_ip": "%A",
+                            "local_port": "%localPort",
+                            "forwarded": "%i{Forwarded}",
+                            "x_forwarded_for": "%i{X-Forwarded-For}",
+                            "x_real_ip": "%i{X-Real-IP}",
+                            "x_forwarded_host": "%i{X-Forwarded-Host}",
+                            "x_forwarded_proto": "%i{X-Forwarded-Proto}",
+                            "x_forwarded_port": "%i{X-Forwarded-Port}"
+                        }
+                    </pattern>
                 </pattern>
             </providers>
             <decorator class="net.logstash.logback.mask.MaskingJsonGeneratorDecorator">
