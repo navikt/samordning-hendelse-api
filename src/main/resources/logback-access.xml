@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="ACCESS_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.AccessEventCompositeJsonEncoder">
+            <providers>
+                <timestamp/>
+                <method/>
+                <protocol/>
+                <requestedUri>
+                    <fieldName>path</fieldName>
+                </requestedUri>
+                <statusCode/>
+                <contentLength/>
+                <elapsedTime/>
+                <pattern>
+                    <pattern>{"log_type": "access"}</pattern>
+                </pattern>
+            </providers>
+            <decorator class="net.logstash.logback.mask.MaskingJsonGeneratorDecorator">
+                <valueMask>
+                    <value>\b\d{11}\b</value>
+                    <mask>*****</mask>
+                </valueMask>
+            </decorator>
+        </encoder>
+    </appender>
+
+    <appender-ref ref="ACCESS_STDOUT"/>
+</configuration>
