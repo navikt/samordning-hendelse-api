@@ -67,12 +67,12 @@ class PersonFeedControllerAuthTest {
             .generateToken(SCOPE_SAMORDNING, ORGNR)
             .serialize()
 
-        assertTokenRejected(token, HttpStatus.FORBIDDEN)
+        assertTokenRejected(token, HttpStatus.UNAUTHORIZED)
     }
 
     @Test
     fun `utlopt token gir ikke tilgang selv med en betrodd signatur`() {
-        assertTokenRejected(tokenWithExpiration(Instant.now().minusSeconds(300)), HttpStatus.FORBIDDEN)
+        assertTokenRejected(tokenWithExpiration(Instant.now().minusSeconds(300)), HttpStatus.UNAUTHORIZED)
         assertFeedAccessible(tokenWithExpiration(Instant.now().plusSeconds(300)))
     }
 
