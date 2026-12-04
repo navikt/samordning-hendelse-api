@@ -40,7 +40,7 @@ dependencies {
     implementation("tools.jackson.datatype:jackson-datatype-jsr310:3.0.0-rc2")
     implementation("io.micrometer:micrometer-registry-prometheus:1.18.0")
     implementation("no.nav:vault-jdbc:1.4.1")
-    implementation("no.nav.pensjonsamhandling:maskinporten-validation-spring:3.1.5")
+    implementation("no.nav.pensjonsamhandling:maskinporten-validation-spring:3.1.7")
     implementation("net.logstash.logback:logstash-logback-encoder:$logstashEncoderVersion")
     implementation("ch.qos.logback.access:logback-access-tomcat:$logbackAccessVersion")
     implementation("org.postgresql:postgresql:42.7.15")
@@ -68,39 +68,42 @@ dependencies {
     testImplementation("jakarta.el:jakarta.el-api:6.0.1")
     testImplementation("com.ninja-squad:springmockk:5.0.1")
     testImplementation("org.mock-server:mockserver-spring-test-listener-no-dependencies:9.4.0")
-    testImplementation("no.nav.pensjonsamhandling:maskinporten-validation-spring-test:3.1.5")
+    testImplementation("no.nav.pensjonsamhandling:maskinporten-validation-spring-test:3.1.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.11.0")
 
 }
 
-// maskinporten-validation-spring-test disables production security configuration by classpath presence.
-// Run the wiring test without it to verify production validator and interceptor registration.
-val productionSecurityTestRuntime by configurations.creating {
-    extendsFrom(configurations.testImplementation.get(), configurations.testRuntimeOnly.get())
-    exclude(group = "no.nav.pensjonsamhandling", module = "maskinporten-validation-spring-test")
-}
 
-val productionSecurityTest by tasks.registering(Test::class) {
-    description = "Tests feed authentication using production interceptor registration."
-    group = "verification"
-    testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().output + sourceSets.main.get().output + productionSecurityTestRuntime
-    include("**/FeedAuthenticationWiringTest.class")
-    jvmArgs("-Dspring.aot.enabled=false")
-    useJUnitPlatform()
-    testLogging {
-        events("passed", "skipped", "failed")
-        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-    }
-}
-
-tasks{
+tasks {
     kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
             freeCompilerArgs.add("-Xjsr305=strict")
             freeCompilerArgs.add("-Xannotation-default-target=param-property")
+        }
+    }
+
+//     maskinporten-validation-spring-test disables production security configuration by classpath presence.
+//     Run the wiring test without it to verify production validator and interceptor registration.
+    val productionSecurityTest = register<Test>("ProductionSecurityTest") {
+        description = "Tests feed authentication using production interceptor registration."
+        group = "verification"
+        sourceSets {
+            testClassesDirs = test.get().output.classesDirs
+            configurations {
+                classpath = test.get().output + main.get().output + create("productionSecurityTestRuntime") {
+                    extendsFrom(testImplementation.get(), testRuntimeOnly.get())
+                    exclude(group = "no.nav.pensjonsamhandling", module = "maskinporten-validation-spring-test")
+                }
+            }
+        }
+        include("**/FeedAuthenticationWiringTest.class")
+        jvmArgs("-Dspring.aot.enabled=false")
+        useJUnitPlatform()
+        testLogging {
+            events("passed", "skipped", "failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         }
     }
 
