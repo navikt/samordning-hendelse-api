@@ -102,6 +102,29 @@ internal class VedtakFeedControllerTest {
         }
     }
 
+
+    @Test
+    fun bad_parameters_return_403() {
+        mockMvc.get("/hendelser/vedtak?tpnr=3200") {
+            headers {
+                setBearerAuth("xyz")
+            }
+        }.andDo { print() }
+            .andExpect {
+                status { isUnauthorized() }
+            }
+    }
+
+    @Test
+    fun bad_parameters_return_403_noauth() {
+        mockMvc.get("/hendelser/vedtak?tpnr=3200") {
+        }.andDo { print() }
+            .andExpect {
+                status { isUnauthorized() }
+            }
+    }
+
+
     companion object {
 
         private const val URL_VEDTAK = "/hendelser/vedtak?tpnr=1000"

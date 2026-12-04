@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.get
 import java.time.LocalDate
 
 @IntegrationTest
-internal class PersonVedtakFeedControllerTest {
+internal class PersonFeedControllerTest {
 
     @Autowired
     private lateinit var maskinportenValidatorTokenGenerator: MaskinportenValidatorTokenGenerator
