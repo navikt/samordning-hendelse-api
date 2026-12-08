@@ -9,13 +9,11 @@ import org.slf4j.LoggerFactory.getLogger
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.kafka.support.Acknowledgment
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.readValue
 import java.time.LocalDate
 
 @Service
-@Transactional
 class ManglendeRefusjonskravListener(
     private val manglendeRefusjonskravRepository: ManglendeRefusjonskravRepository,
     private val mapper: ObjectMapper,
@@ -27,30 +25,28 @@ class ManglendeRefusjonskravListener(
     fun listener(hendelse: String, cr: ConsumerRecord<String, String>, acknowledgment: Acknowledgment) {
         logger.info("*** Innkommende ManglendeRefusjonskravHendelse. Offset: ${cr.offset()}, Partition: ${cr.partition()}, Key: ${cr.key()}")
 
-        val manglendeRefusjonskrav: ManglendeRefusjonskrav = try {
+        val kafkaHendelse = try {
             logger.debug("hendelse json: $hendelse")
+            mapper.readValue<ManglendeRefusjonskravKafkaHendelse>(hendelse)
+        } catch (e: Exception) {
+            logger.error("Feilet ved deserializering, melding må sendes på nytt, melding: ${e.message}", e)
+            return
+        }
 
-            val kafkaHendelse = mapper.readValue<ManglendeRefusjonskravKafkaHendelse>(hendelse)
-
+        try {
             if (manglendeRefusjonskravRepository.findBySamId(kafkaHendelse.samId) != null) {
                 logger.warn("Kafka hendelse med samId: ${kafkaHendelse.samId}, finnes fra før. Avlutter og ack")
                 acknowledgment.acknowledge()
                 return
             }
 
-            ManglendeRefusjonskrav(
+            val manglendeRefusjonskrav = ManglendeRefusjonskrav(
                     tpnr = kafkaHendelse.tpNr,
                     fnr = kafkaHendelse.fnr,
                     samId = kafkaHendelse.samId,
                     svarfrist = kafkaHendelse.svarfrist,
                 )
 
-        } catch (e: Exception) {
-            logger.error("Feilet ved deserializering, Acket, melding må sendes på nytt, melding: ${e.message}", e)
-            return
-        }
-
-        try {
             manglendeRefusjonskravRepository.saveAndFlush(manglendeRefusjonskrav)
 
             acknowledgment.acknowledge()
