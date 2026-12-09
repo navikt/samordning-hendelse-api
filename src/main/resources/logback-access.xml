@@ -3,7 +3,7 @@
     <appender name="ACCESS_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <filter class="ch.qos.logback.core.filter.EvaluatorFilter">
             <evaluator class="ch.qos.logback.access.common.boolex.RequestURIEventEvaluator">
-                <regex>^/actuator/health/(liveness|readiness)$</regex>
+                <regex>^/actuator/(health/(liveness|readiness)|prometheus)$</regex>
             </evaluator>
             <onMatch>DENY</onMatch>
             <onMismatch>NEUTRAL</onMismatch>

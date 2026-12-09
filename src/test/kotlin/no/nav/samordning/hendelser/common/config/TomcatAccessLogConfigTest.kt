@@ -32,11 +32,13 @@ class TomcatAccessLogConfigTest {
             "/missing" to 404,
             "/async" to 503,
             "/actuator/health" to 200,
-            "/actuator/health/liveness/details" to 200
+            "/actuator/health/liveness/details" to 200,
+            "/actuator/prometheus/details" to 200
         )
         val excludedPaths = mapOf(
             "/actuator/health/liveness" to 200,
-            "/actuator/health/readiness" to 200
+            "/actuator/health/readiness" to 200,
+            "/actuator/prometheus" to 200
         )
         val ipHeaders = mapOf(
             "Forwarded" to "for=\"[2001:db8::1]:4711\";proto=https;by=192.0.2.10",
