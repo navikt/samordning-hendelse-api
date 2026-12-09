@@ -9,12 +9,10 @@ import org.slf4j.LoggerFactory.getLogger
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.kafka.support.Acknowledgment
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.readValue
 
 @Service
-@Transactional
 class VarsleVedtakSamordningListener(
     private val hendelseRepository: VedtakHendelseRepositoryDO,
     private val mapper: ObjectMapper,

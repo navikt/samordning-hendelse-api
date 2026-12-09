@@ -14,18 +14,21 @@ import no.nav.samordning.hendelser.person.kafka.PersonEndringKafkaHendelse
 import no.nav.samordning.hendelser.person.kafka.PersonEndringListener
 import no.nav.samordning.hendelser.person.repository.PersonEndringRepository
 import no.nav.samordning.hendelser.person.repository.PersonHendelseRepository
-import no.nav.samordning.hendelser.person.sporingslogg.SporingsloggProducer
+import no.nav.samordning.hendelser.person.service.PersonEndringService
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.junit.jupiter.api.*
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.kafka.support.Acknowledgment
 import org.springframework.kafka.support.SendResult
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import tools.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import java.util.*
 import java.util.concurrent.CompletableFuture
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -48,8 +51,7 @@ class PersonEndringListenerTest {
     @Autowired
     private lateinit var objectMapper: ObjectMapper
 
-    private lateinit var sporingsloggProducer: SporingsloggProducer
-
+    @Autowired
     private lateinit var listener: PersonEndringListener
     private lateinit var acknowledgment: Acknowledgment
 
@@ -62,9 +64,6 @@ class PersonEndringListenerTest {
         // Use coEvery since the target call inside uses coroutine suspension
         coEvery { kafkaTemplate.send(any<String>(), any<String>()) } returns completedFuture
         coEvery { tpconsumer.hentOrdning (any()) } returns OrdningDto("Dummy", "1234", "90110223121", "8000999012", emptyList())
-
-        sporingsloggProducer = SporingsloggProducer(kafkaTemplate, "sporingsloog-topic", tpconsumer)
-        listener = PersonEndringListener(personEndringRepository, personHendelseRepository, sporingsloggProducer, objectMapper)
 
         acknowledgment = mockk(relaxed = true)
         personEndringRepository.deleteAll()
@@ -292,9 +291,9 @@ class PersonEndringListenerTest {
         val hendelseJson = objectMapper.writeValueAsString(hendelse)
         val consumerRecord = mockConsumerRecord(hendelseJson)
 
-        // Mock repository for aa kaste exception
-        val failingRepository = mockk<PersonEndringRepository>()
-        val failingListener = PersonEndringListener(failingRepository, personHendelseRepository, sporingsloggProducer, objectMapper)
+        val failingService = mockk<PersonEndringService>()
+        every { failingService.behandle(any(), any()) } throws IllegalStateException("Database unavailable")
+        val failingListener = PersonEndringListener(failingService, objectMapper)
 
         assertThrows<RuntimeException> {
             failingListener.listener(hendelseJson, consumerRecord, acknowledgment)
@@ -323,8 +322,79 @@ class PersonEndringListenerTest {
         assertAll(
             { assertSame(sendFailure, failure) },
             { verify(exactly = 1) { kafkaTemplate.send(any<String>(), any<String>()) } },
-            { verify(exactly = 0) { acknowledgment.acknowledge() } }
+            { verify(exactly = 0) { acknowledgment.acknowledge() } },
+            { assertEquals(0L, personEndringRepository.count()) },
+            { assertEquals(0L, personHendelseRepository.count()) }
         )
+
+        every { kafkaTemplate.send(any<String>(), any<String>()) } returns
+            CompletableFuture.completedFuture(mockk<SendResult<String, String>>(relaxed = true))
+
+        listener.listener(hendelseJson, mockConsumerRecord(hendelseJson), acknowledgment)
+
+        assertEquals(1L, personEndringRepository.count())
+        assertEquals(1L, personHendelseRepository.count())
+        verify(exactly = 2) { kafkaTemplate.send(any<String>(), any<String>()) }
+        verify(exactly = 1) { acknowledgment.acknowledge() }
+    }
+
+    @Test
+    fun `skal committe personendringer og duplikatmarkoer foer ack`() {
+        var committed = false
+        every { kafkaTemplate.send(any<String>(), any<String>()) } answers {
+            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+                override fun afterCommit() {
+                    committed = true
+                }
+            })
+            CompletableFuture.completedFuture(mockk<SendResult<String, String>>(relaxed = true))
+        }
+        every { acknowledgment.acknowledge() } answers {
+            assertTrue(committed, "Databasetransaksjonen skal vaere committet foer ack")
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive())
+            assertEquals(1L, personEndringRepository.count())
+            assertEquals(1L, personHendelseRepository.count())
+        }
+        val hendelse = PersonEndringKafkaHendelse(
+            hendelseId = UUID.randomUUID().toString(),
+            tpNr = listOf("1234"),
+            fnr = "12345678901",
+            meldingsKode = Meldingskode.SIVILSTAND
+        )
+        val hendelseJson = objectMapper.writeValueAsString(hendelse)
+
+        listener.listener(hendelseJson, mockConsumerRecord(hendelseJson), acknowledgment)
+
+        verify(exactly = 1) { acknowledgment.acknowledge() }
+    }
+
+    @Test
+    fun `skal rulle tilbake begge lagringer og ikke acke naar commit feiler`() {
+        val commitFailure = IllegalStateException("Commit failed")
+        every { kafkaTemplate.send(any<String>(), any<String>()) } answers {
+            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+                override fun beforeCommit(readOnly: Boolean) {
+                    throw commitFailure
+                }
+            })
+            CompletableFuture.completedFuture(mockk<SendResult<String, String>>(relaxed = true))
+        }
+        val hendelse = PersonEndringKafkaHendelse(
+            hendelseId = UUID.randomUUID().toString(),
+            tpNr = listOf("1234"),
+            fnr = "12345678901",
+            meldingsKode = Meldingskode.SIVILSTAND
+        )
+        val hendelseJson = objectMapper.writeValueAsString(hendelse)
+
+        val failure = assertThrows<IllegalStateException> {
+            listener.listener(hendelseJson, mockConsumerRecord(hendelseJson), acknowledgment)
+        }
+
+        assertSame(commitFailure, failure)
+        assertEquals(0L, personEndringRepository.count())
+        assertEquals(0L, personHendelseRepository.count())
+        verify(exactly = 0) { acknowledgment.acknowledge() }
     }
 
     @Test

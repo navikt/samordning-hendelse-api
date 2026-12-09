@@ -1,17 +1,22 @@
 package no.nav.samordning.hendelser.manglendeRefusjonskrav
 
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import no.nav.pensjonsamhandling.maskinporten.validation.test.MaskinportenValidatorTokenGenerator
 import no.nav.samordning.hendelser.common.security.support.SCOPE_SAMORDNING
 import no.nav.samordning.hendelser.config.IntegrationTest
 import no.nav.samordning.hendelser.manglendeRefusjonskrav.kafka.ManglendeRefusjonskravKafkaHendelse
 import no.nav.samordning.hendelser.manglendeRefusjonskrav.kafka.ManglendeRefusjonskravListener
+import no.nav.samordning.hendelser.manglendeRefusjonskrav.repository.ManglendeRefusjonskrav
 import no.nav.samordning.hendelser.manglendeRefusjonskrav.repository.ManglendeRefusjonskravRepository
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataAccessResourceFailureException
 import org.springframework.http.MediaType
 import org.springframework.kafka.support.Acknowledgment
 import org.springframework.test.web.servlet.MockMvc
@@ -20,6 +25,7 @@ import tools.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import java.util.*
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @IntegrationTest
@@ -129,9 +135,32 @@ class ManglendeRefusjonskravIntegrationTest {
         assertEquals(samId, lagretData.samId)
         assertEquals(svarfrist, lagretData.svarfrist)
         assertEquals(1L, lagretData.sekvensnummer)
+        verify(exactly = 2) { acknowledgment.acknowledge() }
 
     }
 
+    @Test
+    fun `skal kaste databasefeil fra duplikatoppslag videre uten ack`() {
+        val hendelse = ManglendeRefusjonskravKafkaHendelse(
+            tpNr = "0129",
+            fnr = "12345678901",
+            samId = "98765432109",
+            svarfrist = LocalDate.of(2025, 12, 31)
+        )
+        val hendelseJson = objectMapper.writeValueAsString(hendelse)
+        val databaseFailure = DataAccessResourceFailureException("Database unavailable")
+        val failingRepository = mockk<ManglendeRefusjonskravRepository>()
+        every { failingRepository.findBySamId(hendelse.samId) } throws databaseFailure
+        val failingListener = ManglendeRefusjonskravListener(failingRepository, objectMapper)
+
+        val failure = assertThrows<DataAccessResourceFailureException> {
+            failingListener.listener(hendelseJson, mockConsumerRecord(hendelseJson), acknowledgment)
+        }
+
+        assertSame(databaseFailure, failure)
+        verify(exactly = 0) { acknowledgment.acknowledge() }
+        verify(exactly = 0) { failingRepository.saveAndFlush(any<ManglendeRefusjonskrav>()) }
+    }
 
     @Test
     fun `skal lagre flere meldinger med inkrementert sekvensnummer`() {
@@ -267,6 +296,7 @@ class ManglendeRefusjonskravIntegrationTest {
 
         val saved = manglendeRefusjonskravRepository.findAll()
         assertEquals(0, saved.size)
+        verify(exactly = 0) { acknowledgment.acknowledge() }
     }
 
     @Test
