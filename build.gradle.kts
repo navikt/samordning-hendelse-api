@@ -121,6 +121,8 @@ tasks {
     configurations.all {
         resolutionStrategy.eachDependency {
             when (requested.group) {
+                "at.yawk.lz4" if requested.name == "lz4-java" -> useVersion("1.11.4") // Holder denne på 1.11.4 inntil spring boot bumper kafka versjonen.
+                "org.xerial.snappy" if requested.name == "snappy-java" -> useVersion("1.1.10.9") // Holder denne på 1.1.10.9 inntil videre
                 "com.fasterxml.jackson.core" if (requested.name == "jackson-core" || requested.name == "jackson-databind")
                     -> useVersion("2.22.4")
                 "com.fasterxml.jackson.core" if requested.name == "jackson-annotations" -> useVersion("2.22")
