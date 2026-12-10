@@ -26,6 +26,20 @@ class TomcatAccessLogConfigTest {
 
     @Test
     fun `logs completed HTTP requests as JSON without sensitive request data`(output: CapturedOutput) {
+        val loggedPaths = mapOf(
+            "/resource/12345678901" to 200,
+            "/unauthorized" to 401,
+            "/missing" to 404,
+            "/async" to 503,
+            "/actuator/health" to 200,
+            "/actuator/health/liveness/details" to 200,
+            "/actuator/prometheus/details" to 200
+        )
+        val excludedPaths = mapOf(
+            "/actuator/health/liveness" to 200,
+            "/actuator/health/readiness" to 200,
+            "/actuator/prometheus" to 200
+        )
         val ipHeaders = mapOf(
             "Forwarded" to "for=\"[2001:db8::1]:4711\";proto=https;by=192.0.2.10",
             "X-Forwarded-For" to "2001:db8::1, 192.0.2.10",
@@ -62,7 +76,7 @@ class TomcatAccessLogConfigTest {
         try {
             server.start()
             HttpClient.newHttpClient().use { client ->
-                listOf("/resource/12345678901" to 200, "/unauthorized" to 401, "/missing" to 404, "/async" to 503)
+                (excludedPaths + loggedPaths)
                     .forEach { (path, status) ->
                         val request = HttpRequest.newBuilder(
                             URI("http://localhost:${server.port}$path?secret=query-secret")
@@ -84,9 +98,10 @@ class TomcatAccessLogConfigTest {
             await().atMost(Duration.ofSeconds(5)).untilAsserted {
                 val lines = output.out.lineSequence().filter { it.startsWith("{") && it.contains("\"log_type\":\"access\"") }
                     .toList()
-                assertEquals(4, lines.size)
+                assertEquals(loggedPaths.size, lines.size)
                 val events = lines.map { mapper.readTree(it) }.associateBy { it.path("path").asString() }
-                mapOf("/resource/*****" to 200, "/unauthorized" to 401, "/missing" to 404, "/async" to 503)
+                excludedPaths.keys.forEach { assertFalse(events.containsKey(it), "Access log must not contain $it") }
+                loggedPaths.mapKeys { (path, _) -> path.replace("12345678901", "*****") }
                     .forEach { (path, status) ->
                         val event = events.getValue(path)
                         assertEquals("GET", event.path("method").asString())
