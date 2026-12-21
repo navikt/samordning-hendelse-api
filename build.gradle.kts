@@ -36,11 +36,11 @@ repositories {
 
 dependencies {
     implementation(kotlin("reflect"))
-    implementation("tools.jackson.module:jackson-module-kotlin:3.3.0")
+    implementation("tools.jackson.module:jackson-module-kotlin:3.3.1")
     implementation("tools.jackson.datatype:jackson-datatype-jsr310:3.0.0-rc2")
-    implementation("io.micrometer:micrometer-registry-prometheus:1.18.0")
+    implementation("io.micrometer:micrometer-registry-prometheus:1.18.1")
     implementation("no.nav:vault-jdbc:1.4.1")
-    implementation("no.nav.pensjonsamhandling:maskinporten-validation-spring:3.1.12")
+    implementation("no.nav.pensjonsamhandling:maskinporten-validation-spring:3.2.0")
     implementation("net.logstash.logback:logstash-logback-encoder:$logstashEncoderVersion")
     implementation("ch.qos.logback.access:logback-access-tomcat:$logbackAccessVersion")
     implementation("org.postgresql:postgresql:42.7.15")
@@ -56,8 +56,8 @@ dependencies {
     implementation("org.springframework:spring-core")
     implementation("jakarta.annotation:jakarta.annotation-api:$jakartaAnnotationApiVersion")
     implementation("jakarta.inject:jakarta.inject-api:$jakartaInjectApiVersion")
-    implementation("org.flywaydb:flyway-core:13.14.0")
-    implementation("org.flywaydb:flyway-database-postgresql:13.14.0")
+    implementation("org.flywaydb:flyway-core:13.15.0")
+    implementation("org.flywaydb:flyway-database-postgresql:13.15.0")
 
     testImplementation(kotlin("test-junit5"))
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
@@ -68,7 +68,7 @@ dependencies {
     testImplementation("jakarta.el:jakarta.el-api:6.0.1")
     testImplementation("com.ninja-squad:springmockk:5.0.1")
     testImplementation("org.mock-server:mockserver-spring-test-listener-no-dependencies:9.4.1")
-    testImplementation("no.nav.pensjonsamhandling:maskinporten-validation-spring-test:3.1.12")
+    testImplementation("no.nav.pensjonsamhandling:maskinporten-validation-spring-test:3.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor:1.11.0")
 
